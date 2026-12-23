@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>اهرب من الوحش</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;font-family:Tahoma,Arial,sans-serif;background:#1b1b2f;color:#fff;text-align:center;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+  #game{max-width:520px;margin:auto;padding:16px}
+  #track{position:relative;height:160px;background:#2d2d4a;border-radius:12px;margin:16px 0;overflow:hidden;direction:ltr}
+  #track:after{content:"";position:absolute;left:0;right:0;bottom:0;height:8px;background:#444466}
+  .actor{position:absolute;bottom:8px;overflow:visible;transition:left .5s}
+  .limb{animation:swingA .5s infinite ease-in-out}
+  .limb.b{animation-name:swingB}
+  .slow .limb{animation-duration:.8s}
+  #track.stopped .limb{animation-play-state:paused}
+  @keyframes swingA{0%,100%{transform:rotate(40deg)}50%{transform:rotate(-40deg)}}
+  @keyframes swingB{0%,100%{transform:rotate(-40deg)}50%{transform:rotate(40deg)}}
+  #player line{stroke:#ffd166;stroke-width:6;stroke-linecap:round}
+  #player circle{fill:#ffd166}
+  #monster line{stroke:#9d0208;stroke-width:14;stroke-linecap:round}
+  #monster .jawL{transform-origin:20px 80px;animation:chomp .9s infinite ease-in-out}
+  @keyframes chomp{0%,100%{transform:rotate(3deg)}50%{transform:rotate(16deg)}}
+  #monster.open .jawL{animation:none;transform:rotate(38deg);transition:transform .3s}
+  #monster.chew .jawL{animation:chomp .25s 6 ease-in-out}
+  #stage{display:inline-block;background:#3a3a66;border-radius:20px;padding:4px 16px;font-size:18px;margin-top:6px}
+  #q{font-size:26px;margin:14px 0;min-height:90px;line-height:1.5}
+  #answers{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  button{font-family:inherit;font-size:24px;min-height:64px;padding:12px;border:0;border-radius:12px;background:#4ecca3;color:#111;cursor:pointer}
+  button:active{background:#38a583}
+  #start{background:#ffb84d;margin-top:20px;padding:14px 32px}
+  #info{font-size:20px}
+  #author{margin-top:28px;font-size:22px;font-weight:bold;color:#ffd700;text-shadow:0 0 8px rgba(255,215,0,.5)}
+</style>
+</head>
+<body>
+<div id="game">
+  <h1>اهرب من الوحش</h1>
+  <div id="info">النقاط: <span id="score">0</span></div>
+  <div id="stage">المرحلة</div>
+  <div id="track">
+    <svg id="monster" class="actor slow" width="130" height="140" viewBox="0 0 140 150">
+      <g class="limb" style="transform-origin:30px 85px"><line x1="30" y1="85" x2="12" y2="125"/></g>
+      <g class="limb b" style="transform-origin:55px 90px"><line x1="55" y1="90" x2="42" y2="130"/></g>
+      <g class="limb b" style="transform-origin:50px 118px"><line x1="50" y1="118" x2="50" y2="146"/></g>
+      <g class="limb" style="transform-origin:88px 118px"><line x1="88" y1="118" x2="88" y2="146"/></g>
+      <ellipse cx="70" cy="85" rx="52" ry="48" fill="#6a040f"/>
+      <ellipse cx="70" cy="80" rx="50" ry="22" fill="#2b0000"/>
+      <g class="jawL">
+        <path d="M15 80 A55 45 0 0 0 125 80 Z" fill="#e63946"/>
+        <polygon points="35,80 42,64 49,80" fill="#fff"/>
+        <polygon points="60,80 67,64 74,80" fill="#fff"/>
+        <polygon points="85,80 92,64 99,80" fill="#fff"/>
+        <polygon points="105,80 110,68 116,80" fill="#fff"/>
+      </g>
+      <path d="M15 80 A55 55 0 0 1 125 80 Z" fill="#d00000"/>
+      <polygon points="40,80 47,95 54,80" fill="#fff"/>
+      <polygon points="70,80 77,95 84,80" fill="#fff"/>
+      <polygon points="97,80 103,93 110,80" fill="#fff"/>
+      <polygon points="32,38 26,6 54,26" fill="#f8f9fa"/>
+      <polygon points="96,26 114,6 110,40" fill="#f8f9fa"/>
+      <circle cx="55" cy="50" r="9" fill="#fff"/><circle cx="58" cy="51" r="4" fill="#111"/>
+      <circle cx="88" cy="46" r="10" fill="#fff"/><circle cx="91" cy="47" r="4.5" fill="#111"/>
+      <polygon points="44,38 68,46 66,41 46,32" fill="#111"/>
+      <polygon points="100,33 78,40 80,45 98,38" fill="#111"/>
+    </svg>
+    <svg id="player" class="actor" width="48" height="80" viewBox="0 0 60 100">
+      <g class="limb" style="transform-origin:30px 30px"><line x1="30" y1="30" x2="30" y2="58"/></g>
+      <g class="limb b" style="transform-origin:30px 30px"><line x1="30" y1="30" x2="30" y2="58"/></g>
+      <g class="limb b" style="transform-origin:30px 60px"><line x1="30" y1="60" x2="30" y2="95"/></g>
+      <g class="limb" style="transform-origin:30px 60px"><line x1="30" y1="60" x2="30" y2="95"/></g>
+      <line x1="30" y1="22" x2="30" y2="60"/>
+      <circle cx="30" cy="12" r="11"/>
+    </svg>
+  </div>
+  <div id="q">اضغط ابدأ</div>
+  <div id="answers"></div>
+  <button id="start" onclick="startGame()">ابدأ اللعب</button>
+  <div id="author">محمد القدور</div>
+</div><script>
+let gap, score, qno, running, timer, answer;
+let ac, growlOsc, growlGain, stepTimer, monTimer;
+const track = document.getElementById('track');
+const player = document.getElementById('player');
+const monster = document.getElementById('monster');
+const stageNames = ['رياضيات', 'أحجيات', 'لغة عربية'];
+
+const riddles = [
+  {q:'شيء له أسنان ولا يعض، ما هو؟', a:'المشط', w:['الكرسي','القلم','الباب']},
+  {q:'يمشي بلا أرجل ويبكي بلا عيون، ما هو؟', a:'السحاب', w:['النهر','الساعة','الظل']},
+  {q:'كلما أخذت منه كبر، ما هو؟', a:'الحفرة', w:['البحر','الجبل','الكيس']},
+  {q:'يكتب ولا يقرأ، ما هو؟', a:'القلم', w:['الكتاب','الورقة','الدفتر']},
+  {q:'له عين واحدة ولا يرى، ما هو؟', a:'الإبرة', w:['القمر','الباب','الكوب']},
+  {q:'يسمع بلا أذن ويتكلم بلا لسان، ما هو؟', a:'الصدى', w:['الحجر','الشجرة','الماء']},
+  {q:'كلما زاد نقص، ما هو؟', a:'العمر', w:['الطول','الوزن','الشعر']},
+  {q:'تملكه ويستخدمه غيرك أكثر منك، ما هو؟', a:'اسمك', w:['حذاؤك','قلمك','بيتك']},
+  {q:'يطير بلا جناح، ما هو؟', a:'الوقت', w:['النسر','الفراشة','الحمامة']},
+  {q:'له رأس ولا يفكر وله أسنان ولا يأكل، ما هو؟', a:'الثوم', w:['الدبوس','المشط','الفأس']},
+  {q:'بيت ليس فيه أبواب ولا نوافذ، ما هو؟', a:'بيت العنكبوت', w:['بيت النمل','بيت الطير','بيت الشعر']},
+  {q:'شيء يكون أخضر في الأرض وأسود في السوق وأحمر في البيت، ما هو؟', a:'الشاي', w:['التمر','الزيتون','العنب']},
+  {q:'أخ لك وليس ابن أمك ولا ابن أبيك، من هو؟', a:'أنت نفسك', w:['جدك','عمك','جارك']},
+  {q:'شيء إذا لمسته صاح، ما هو؟', a:'الجرس', w:['الحجر','الورقة','الصندوق']},
+  {q:'ما هو الشيء الذي يرى كل شيء ولا يتكلم؟', a:'العين', w:['الأذن','الأنف','اليد']},
+  {q:'شيء يدور حول البيت ولا يدخله، ما هو؟', a:'السور', w:['الباب','السقف','الدرج']},
+  {q:'ما هو الشيء الذي يكتب بلا يد ويرسم بلا ريشة؟', a:'الصقيع', w:['الريح','المطر','الغيم']},
+  {q:'شيء لا يمشي إلا بالضرب، ما هو؟', a:'المسمار', w:['الحصان','الساعة','الدراجة']},
+  {q:'ما الشيء الذي كلما جفف ابتل؟', a:'المنشفة', w:['الإسفنجة','الصابون','الشمس']},
+  {q:'له أربع أرجل ولا يمشي، ما هو؟', a:'الطاولة', w:['القطة','الحصان','الكلب']},
+  {q:'شيء في السماء وليس بنجم، يضيء بالليل، ما هو؟', a:'القمر', w:['الشمس','الطائرة','الغيمة']},
+  {q:'شيء يوجد في وسط باريس، ما هو؟', a:'حرف الراء', w:['برج إيفل','نهر السين','حرف الباء']},
+  {q:'ما هو الشيء الذي تراه في الليل ثلاث مرات وفي النهار مرة واحدة؟', a:'حرف اللام', w:['حرف الميم','حرف النون','حرف الألف']},
+  {q:'شيء يذوب في الماء ويعطي الطعام مذاقه، ما هو؟', a:'الملح', w:['الرمل','الحجر','الخشب']},
+  {q:'حار يحرق وليس نارا، ويسير بلا قدمين، ما هو؟', a:'الشمس', w:['الريح','القمر','النهر']},
+  {q:'ما الذي يملك مفاتيح ولا يفتح الأبواب؟', a:'لوحة المفاتيح', w:['القفل','الحقيبة','السيارة']},
+  {q:'ما هو الشيء الذي يزداد كلما شاركته مع غيرك؟', a:'العلم', w:['المال','الطعام','الماء']},
+  {q:'شيء له وجه ويدان وليس له قدمان، ما هو؟', a:'الساعة', w:['الدمية','المرآة','الكتاب']},
+  {q:'ما هو الطائر الذي يلد ويرضع صغاره؟', a:'الخفاش', w:['النعامة','البطريق','الببغاء']},
+  {q:'ما هو الشيء الذي يكسر بمجرد أن تنطق باسمه؟', a:'الصمت', w:['الزجاج','البيض','الوعد']}
+];
+
+const arabic = [
+  {q:'ما جمع كلمة «كتاب»؟', a:'كتب', w:['كاتبون','مكتبة','كتابان']},
+  {q:'ما مفرد كلمة «أقلام»؟', a:'قلم', w:['قلّام','قالم','مقلم']},
+  {q:'ما ضد كلمة «كبير»؟', a:'صغير', w:['كثير','جميل','بعيد']},
+  {q:'ما مرادف كلمة «سعيد»؟', a:'فرحان', w:['حزين','غاضب','تعبان']},
+  {q:'ما ضد كلمة «قريب»؟', a:'بعيد', w:['سريع','واسع','قديم']},
+  {q:'ما مؤنث كلمة «معلم»؟', a:'معلمة', w:['معلمات','معلّم','علمة']},
+  {q:'ما الفاعل في جملة: كتب الطالب الدرس؟', a:'الطالب', w:['الدرس','كتب','الجملة']},
+  {q:'ما جمع كلمة «طالبة»؟', a:'طالبات', w:['طلاب','طالبون','طلبة']},
+  {q:'ما نوع كلمة «يلعب»؟', a:'فعل', w:['اسم','حرف','ضمير']},
+  {q:'ما مثنى كلمة «ولد»؟', a:'ولدان', w:['أولاد','ولدون','ولدات']},
+  {q:'ما ضد كلمة «ليل»؟', a:'نهار', w:['ظلام','مساء','فجر']},
+  {q:'ما حرف الجر في: ذهبت إلى المدرسة؟', a:'إلى', w:['ذهبت','المدرسة','لا يوجد']},
+  {q:'ما ضد كلمة «طويل»؟', a:'قصير', w:['عريض','ضخم','نحيف']},
+  {q:'ما مرادف كلمة «جميل»؟', a:'حسن', w:['قبيح','بعيد','ثقيل']},
+  {q:'ما جمع كلمة «شجرة»؟', a:'أشجار', w:['شجرات','شجرون','شجريات']},
+  {q:'ما مفرد كلمة «رجال»؟', a:'رجل', w:['رجلان','راجل','مرجل']},
+  {q:'ما مثنى كلمة «معلمة»؟', a:'معلمتان', w:['معلمات','معلمان','معلمتين']},
+  {q:'ما نوع كلمة «مدرسة»؟', a:'اسم', w:['فعل','حرف','ضمير']},
+  {q:'ما الفعل في جملة: أكل الولد التفاحة؟', a:'أكل', w:['الولد','التفاحة','لا يوجد']},
+  {q:'ما المفعول به في جملة: قرأ سالم القصة؟', a:'القصة', w:['سالم','قرأ','الجملة']},
+  {q:'ما ضد كلمة «فرح»؟', a:'حزن', w:['سرور','ضحك','لعب']},
+  {q:'ما ضد كلمة «سريع»؟', a:'بطيء', w:['قوي','قريب','حار']},
+  {q:'ما مرادف كلمة «بيت»؟', a:'منزل', w:['شارع','سوق','حديقة']},
+  {q:'ما جمع كلمة «مدرسة»؟', a:'مدارس', w:['مدرسات','مدرسون','مدرسين']},
+  {q:'ما مؤنث كلمة «ولد»؟', a:'بنت', w:['أم','أخت','جدة']},
+  {q:'ما حرف الجر في: جلس الطفل على الكرسي؟', a:'على', w:['جلس','الطفل','الكرسي']},
+  {q:'ما مثنى كلمة «كتاب»؟', a:'كتابان', w:['كتب','كتابين','كتابات']},
+  {q:'ما ضد كلمة «نظيف»؟', a:'وسخ', w:['جديد','لامع','ناعم']},
+  {q:'ما الجملة الاسمية من بين الجمل التالية؟', a:'الجو جميل', w:['ذهب خالد','يلعب الأولاد','كتبت الدرس']},
+  {q:'ما مرادف كلمة «شجاع»؟', a:'جريء', w:['خائف','كسول','ضعيف']}
+];const names = ['خالد','أحمد','سالم','عمر','يوسف','حمد','سعيد','راشد'];
+const items = [
+  ['تفاح','كيلو'], ['برتقال','كيلو'], ['خبز','رغيف'], ['حليب','علبة'], ['عصير','علبة'],
+  ['كتاب','كتاب'], ['قلم','قلم'], ['كرة','كرة']
+];
+const pools = {1: [], 2: []};
+let asked = new Set();
+
+function rnd(a, b){ return Math.floor(Math.random()*(b-a+1))+a; }
+function shuffle(arr){ return arr.sort(() => Math.random()-0.5); }
+function pick(arr){ return arr[rnd(0, arr.length-1)]; }
+
+/* ---------- الصوت ---------- */
+function initAudio(){
+  if(!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+  if(ac.state === 'suspended') ac.resume();
+}
+
+function thump(freq, vol, dur){
+  if(!ac) return;
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = 'sine';
+  o.frequency.setValueAtTime(freq, ac.currentTime);
+  o.frequency.exponentialRampToValueAtTime(freq/2, ac.currentTime + dur);
+  g.gain.setValueAtTime(vol, ac.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + dur);
+  o.connect(g); g.connect(ac.destination);
+  o.start(); o.stop(ac.currentTime + dur);
+}
+
+function beep(freq, dur, type, vol){
+  if(!ac) return;
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = type;
+  o.frequency.value = freq;
+  g.gain.setValueAtTime(vol, ac.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + dur);
+  o.connect(g); g.connect(ac.destination);
+  o.start(); o.stop(ac.currentTime + dur);
+}
+
+function roar(){
+  if(!ac) return;
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = 'sawtooth';
+  o.frequency.setValueAtTime(220, ac.currentTime);
+  o.frequency.exponentialRampToValueAtTime(55, ac.currentTime + 0.8);
+  g.gain.setValueAtTime(0.35, ac.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.9);
+  o.connect(g); g.connect(ac.destination);
+  o.start(); o.stop(ac.currentTime + 0.9);
+}
+
+function closeness(){ return Math.max(0, Math.min(1, 1 - gap/10)); }
+
+function updateSound(){
+  if(!growlGain || !ac) return;
+  const c = closeness();
+  growlGain.gain.setTargetAtTime(0.02 + c*c*0.25, ac.currentTime, 0.1);
+  growlOsc.frequency.setTargetAtTime(55 + c*35, ac.currentTime, 0.1);
+}
+
+function startSounds(){
+  stopSounds();
+  growlOsc = ac.createOscillator();
+  growlOsc.type = 'sawtooth';
+  growlOsc.frequency.value = 60;
+  const lfo = ac.createOscillator();
+  lfo.frequency.value = 6;
+  const lfoGain = ac.createGain();
+  lfoGain.gain.value = 8;
+  lfo.connect(lfoGain); lfoGain.connect(growlOsc.frequency);
+  growlGain = ac.createGain();
+  growlGain.gain.value = 0;
+  growlOsc.connect(growlGain); growlGain.connect(ac.destination);
+  growlOsc.start(); lfo.start();
+  growlOsc._lfo = lfo;
+  stepTimer = setInterval(() => thump(140, 0.18, 0.08), 300);
+  monTimer = setInterval(() => thump(60, 0.05 + closeness()*0.6, 0.25), 650);
+  updateSound();
+}
+
+function stopSounds(){
+  clearInterval(stepTimer);
+  clearInterval(monTimer);
+  if(growlOsc){
+    try{ growlOsc.stop(); growlOsc._lfo.stop(); }catch(e){}
+    growlOsc = null; growlGain = null;
+  }
+}
+
+/* ---------- اللعبة ---------- */
+function draw(){
+  const w = track.clientWidth - 60;
+  player.style.left = w + 'px';
+  monster.style.left = Math.max(-20, w - 90 - gap*((w-90)/10)) + 'px';
+  if(running) updateSound();
+}
+
+/* مسائل قصصية */
+function storyQuestion(level){
+  const n = pick(names), it = pick(items);
+  const kind = rnd(1, 5);
+  let t, r;
+  if(kind === 1){
+    const a = rnd(2, 8*level), b = rnd(2, 8*level), extra = rnd(1, 10*level);
+    const total = a + b + extra;
+    const it2 = pick(items);
+    t = 'ذهب ' + n + ' إلى السوق ومعه ' + total + ' دراهم، فاشترى ' + it[0] + ' بـ ' + a + ' دراهم، واشترى ' + it2[0] + ' بـ ' + b + ' دراهم. كم بقي معه؟';
+    r = extra;
+  } else if(kind === 2){
+    const c = rnd(2, 4+level*2), p = rnd(2, 9);
+    t = 'اشترى ' + n + ' ' + c + ' من ' + it[0] + ' وسعر الواحد ' + p + ' دراهم. كم دفع في المجموع؟';
+    r = c * p;
+  } else if(kind === 3){
+    const s = rnd(10, 20*level), g = rnd(2, 9), y = rnd(2, 12);
+    t = 'كان مع ' + n + ' ' + s + ' من ' + it[0] + '، أعطى صديقه ' + g + ' ثم اشترى ' + y + ' أخرى. كم أصبح معه؟';
+    r = s - g + y;
+  } else if(kind === 4){
+    const k = rnd(2, 5+level), q = rnd(2, 9);
+    t = 'وزع ' + n + ' ' + (k*q) + ' من ' + it[0] + ' بالتساوي على ' + k + ' أطفال. كم أخذ كل طفل؟';
+    r = q;
+  } else {
+    const boxes = rnd(2, 6), per = rnd(3, 9), broken = rnd(1, 2);
+    t = 'عند ' + n + ' ' + boxes + ' صناديق في كل صندوق ' + per + ' من ' + it[0] + '، وتلف منها ' + broken + '. كم بقي سليما؟';
+    r = boxes*per - broken;
+  }
+  return {t:t, r:r};
+}
+
+function mathQuestion(){
+  const level = Math.min(3, 1 + Math.floor(qno/15));
+  const kinds = ['add','sub','mul','rect','square','tri','cuboid','cube','story','story','story'];
+  const k = kinds[rnd(0, level===1 ? 4 : kinds.length-1)];
+  let t, r, a, b, c;
+  if(rnd(1,3) === 1 && level === 1){ const s = storyQuestion(level); return build(s.t, s.r); }
+  if(k==='story'){ const s = storyQuestion(level); return build(s.t, s.r); }
+  if(k==='add'){ a=rnd(1,10*level); b=rnd(1,10*level); t=a+' + '+b+' = ؟'; r=a+b; }
+  else if(k==='sub'){ a=rnd(5,10*level+5); b=rnd(1,a); t=a+' − '+b+' = ؟'; r=a-b; }
+  else if(k==='mul'){ a=rnd(2,3+level*3); b=rnd(2,9); t=a+' × '+b+' = ؟'; r=a*b; }
+  else if(k==='rect'){ a=rnd(2,5+level*2); b=rnd(2,9); t='مساحة مستطيل طوله '+a+' وعرضه '+b+' = ؟'; r=a*b; }
+  else if(k==='square'){ a=rnd(2,5+level*2); t='مساحة مربع طول ضلعه '+a+' = ؟'; r=a*a; }
+  else if(k==='tri'){ a=rnd(2,6+level*2)*2; b=rnd(2,9); t='مساحة مثلث قاعدته '+a+' وارتفاعه '+b+' = ؟'; r=a*b/2; }
+  else if(k==='cuboid'){ a=rnd(2,6); b=rnd(2,5); c=rnd(2,5); t='حجم متوازي مستطيلات أبعاده '+a+' و'+b+' و'+c+' = ؟'; r=a*b*c; }
+  else { a=rnd(2,6); t='حجم مكعب طول حرفه '+a+' = ؟'; r=a*a*a; }
+  return build(t, r);
+}
+
+function build(t, r){
+  const set = new Set([r]);
+  const spread = Math.max(5, Math.round(r*0.3));
+  let guard = 0;
+  while(set.size < 4 && guard++ < 200){
+    const v = r + rnd(-spread, spread);
+    if(v > 0) set.add(v);
+  }
+  return {t:t, r:r, opts:[...set]};
+}
+
+function listQuestion(type, list){
+  if(pools[type].length === 0) return null;
+  const item = list[pools[type].pop()];
+  return {t:item.q, r:item.a, opts:[item.a, ...item.w]};
+}
+
+/* يمنع التكرار: كل سؤال يظهر مرة واحدة فقط في اللعبة */
+function getQuestion(stage){
+  const gens = [
+    () => mathQuestion(),
+    () => listQuestion(1, riddles),
+    () => listQuestion(2, arabic)
+  ];
+  const order = [stage, (stage+1)%3, (stage+2)%3];
+  for(const s of order){
+    for(let i = 0; i < 80; i++){
+      const q = gens[s]();
+      if(!q) break;
+      if(!asked.has(q.t)){ asked.add(q.t); return q; }
+    }
+  }
+  /* انتهت كل الأسئلة: نبدأ دورة جديدة */
+  asked = new Set();
+  pools[1] = shuffle(riddles.map((x,i) => i));
+  pools[2] = shuffle(arabic.map((x,i) => i));
+  return getQuestion(stage);
+}
+
+function newQuestion(){
+  const stage = Math.floor(qno/5) % 3;
+  qno++;
+  document.getElementById('stage').textContent = 'المرحلة: ' + stageNames[stage];
+  const q = getQuestion(stage);
+  answer = q.r;
+  document.getElementById('q').textContent = q.t;
+  const box = document.getElementById('answers');
+  box.innerHTML = '';
+  shuffle(q.opts).forEach(o => {
+    const btn = document.createElement('button');
+    btn.textContent = o;
+    btn.onclick = () => choose(o);
+    box.appendChild(btn);
+  });
+}
+
+function choose(o){
+  if(!running) return;
+  if(o === answer){ score++; gap = Math.min(10, gap + 1.5); beep(660, 0.12, 'square', 0.08); }
+  else { gap -= 2; beep(120, 0.25, 'sawtooth', 0.15); }
+  document.getElementById('score').textContent = score;
+  check();
+  if(running) newQuestion();
+}
+
+function check(){
+  draw();
+  if(gap <= 0){ endGame(); }
+}
+
+function endGame(){
+  running = false;
+  clearInterval(timer);
+  stopSounds();
+  roar();
+  document.getElementById('answers').innerHTML = '';
+  document.getElementById('q').textContent = 'الوحش يلتهمك!';
+  const w = track.clientWidth - 60;
+  monster.classList.add('open');
+  monster.style.left = (w - 100) + 'px';
+  setTimeout(() => {
+    player.style.transition = 'transform .7s ease-in, opacity .7s';
+    player.style.transform = 'translate(-35px,-10px) scale(.15) rotate(-200deg)';
+    player.style.opacity = '0';
+  }, 600);
+  setTimeout(() => {
+    monster.classList.remove('open');
+    monster.classList.add('chew');
+    for(let i = 0; i < 6; i++){
+      setTimeout(() => thump(90, 0.5, 0.15), i*250);
+    }
+  }, 1400);
+  setTimeout(() => thump(200, 0.4, 0.4), 2800);
+  setTimeout(() => {
+    monster.classList.remove('chew');
+    track.classList.add('stopped');
+    document.getElementById('q').textContent = 'التهمك الوحش! نقاطك: ' + score;
+    document.getElementById('start').style.display = 'inline-block';
+  }, 2900);
+}
+
+function startGame(){
+  initAudio();
+  gap = 6; score = 0; qno = 0; running = true;
+  asked = new Set();
+  pools[1] = shuffle(riddles.map((x,i) => i));
+  pools[2] = shuffle(arabic.map((x,i) => i));
+  track.classList.remove('stopped');
+  monster.classList.remove('open', 'chew');
+  player.style.transition = 'left .5s';
+  player.style.transform = '';
+  player.style.opacity = '1';
+  document.getElementById('score').textContent = 0;
+  document.getElementById('start').style.display = 'none';
+  draw();
+  newQuestion();
+  startSounds();
+  clearInterval(timer);
+  timer = setInterval(() => {
+    gap -= 0.2 + score*0.008;
+    check();
+  }, 1000);
+}
+window.addEventListener('resize', () => { if(running) draw(); });
+</script>
+</body>
+</html>
